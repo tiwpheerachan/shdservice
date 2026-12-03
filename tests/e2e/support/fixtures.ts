@@ -79,8 +79,24 @@ export async function call(page: Page, method: string, path: string, body?: unkn
   );
 }
 
+/** Turnstile stand-in on /track: the gate passes at once, and no test waits on Cloudflare (a slow fetch of its
+ *  script held page.goto's "load" past the timeout on CI) */
+const TURNSTILE_STUB = `window.turnstile = {
+  render: (el, o) => { setTimeout(() => o.callback('e2e-turnstile')); return 'e2e'; },
+  reset() {}, remove() {}, execute() {},
+};`;
+
 /** Every spec fails on a CSP violation — a blocked script/style is a broken page in production. */
-export const test = base.extend<{ csp: void }>({
+export const test = base.extend<{ csp: void; turnstile: void }>({
+  turnstile: [
+    async ({ page }, provide) => {
+      await page.route('https://challenges.cloudflare.com/**', (r) =>
+        r.fulfill({ contentType: 'text/javascript', body: TURNSTILE_STUB }),
+      );
+      await provide();
+    },
+    { auto: true },
+  ],
   csp: [
     async ({ page }, provide) => {
       const violations: string[] = [];
