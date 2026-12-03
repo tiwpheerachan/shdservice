@@ -395,9 +395,9 @@ async function waitingParts(tx: Tx, jobPk: number) {
   return rows.map((w) => ({ code: w.code ?? '', name: w.name ?? '' }));
 }
 
-/** closed (Finished), customer declined (6) or no fault found (22): nothing more goes to the job */
+/** closed (Finished), customer declined (6), no fault found (22) or unrepairable (28): nothing more goes to the job */
 const closedLike = (id: number | null | undefined, group: string) =>
-  group === FINISHED_GROUP || id === JS.REPAIR_CANCELLED || id === JS.REPAIRED_NO_FAULT;
+  group === FINISHED_GROUP || id === JS.REPAIR_CANCELLED || id === JS.REPAIRED_NO_FAULT || id === JS.UNREPAIRABLE;
 
 /** Change status + log (no-op when unchanged). Returns true if changed. `why` = added to the history line. */
 async function setStatus(
@@ -1705,6 +1705,8 @@ function withTotal<T extends Partial<JobRow>>(row: JobRow, w: T, legacy: boolean
 /** บันทึกงานซ่อม's statuses (REPAIR_STATUS_OPTIONS, by id) */
 const REPAIR_STATUS_IDS: number[] = [
   JS.IN_PROGRESS,
+  JS.CHECKED_FAULT,
+  JS.CHECKED_NO_FAULT,
   JS.PARTS_REQUESTED,
   JS.PARTS_ISSUED,
   JS.WAIT_PARTS,
@@ -1713,6 +1715,7 @@ const REPAIR_STATUS_IDS: number[] = [
   JS.CUSTOMER_AGREED,
   JS.QUOTE_EXPIRED,
   JS.REPAIR_CANCELLED,
+  JS.UNREPAIRABLE,
   JS.REPAIRED,
   JS.REPAIRED_PAID,
   JS.REPAIRED_NO_FAULT,

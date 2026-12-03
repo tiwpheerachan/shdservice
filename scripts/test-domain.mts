@@ -242,7 +242,10 @@ async function seed() {
                             (22, 'ซ่อมเสร็จ (ไม่พบอาการเสีย ขอส่งคืน)', 46, 'Repaired', true),
                             (23, 'ปิดงานซ่อม (Out-Source)', 54, 'Finished', false),
                             (24, 'ปิดงาน-รอลูกค้ามารับที่ศูนย์บริการ', 24, 'Finished', true),
-                            (25, 'อยู่ระหว่างดำเนินการ - ไม่พบอาการเสีย', 43, 'Pending', true)) v(id, name, ord, grp, act)
+                            (25, 'อยู่ระหว่างดำเนินการ - ไม่พบอาการเสีย', 40, 'Pending', true),
+                            (26, 'ตรวจสอบแล้ว - พบอาการเสีย', 30, 'Pending', true),
+                            (27, 'ตรวจสอบแล้ว - ไม่พบอาการเสีย', 30, 'Pending', true),
+                            (28, 'ไม่สามารถซ่อมได้ (แก้ไขไม่ได้ส่งกลับ)', 41, 'Repaired', true)) v(id, name, ord, grp, act)
        WHERE NOT EXISTS (SELECT 1 FROM job_status s WHERE s.job_status_id = v.id);
 
     -- the fixture jobs, every job / quotation / sale order a previous run created for a fixture customer (TDC*), and
@@ -2459,25 +2462,28 @@ try {
         invalidateGrantCache();
       }
     });
-    await test('R2 stock: no parts issued to a job at 22 ซ่อมเสร็จ (ไม่พบอาการเสีย ขอส่งคืน) — service, pick lines, dropdown', async () => {
-      const jobNo = 'TDJS221';
-      await pool.query(`
+    for (const [st, jobNo] of [
+      [22, 'TDJS221'],
+      [28, 'TDJS281'],
+    ] as const)
+      await test(`R2 stock: no parts issued to a job at ${st} (ไม่พบอาการเสีย / ซ่อมไม่ได้) — service, pick lines, dropdown`, async () => {
+        await pool.query(`
         INSERT INTO job (model_pk, job_no, job_status_id, customer_pk, customer_detail, product_model_name, job_create_date, job_reception_date, job_closed_date)
-          VALUES (${TST_MODEL}, '${jobNo}', 22, 9001, '${CUSTOMER} ลูกค้า ทดสอบโดเมน', 'Model TD', now(), current_date, '1900-01-01');
+          VALUES (${TST_MODEL}, '${jobNo}', ${st}, 9001, '${CUSTOMER} ลูกค้า ทดสอบโดเมน', 'Model TD', now(), current_date, '1900-01-01');
         INSERT INTO job_part (job_pk, product_pk, is_quotation, is_special, request_qty, job_part_status_id, request_date, requested_by_app_user_pk, grant_qty, return_qty)
           VALUES (${jobPk(jobNo)}, ${P.a.id}, false, true, 1, 1, now(), 9101, 0, 0);`);
-      const [log] = (
-        await db.execute<{ id: string }>(
-          sql`SELECT id::text AS id FROM job_part WHERE job_pk = (SELECT pk FROM job WHERE job_no = ${jobNo})`,
-        )
-      ).rows;
-      const before = await qty(P.a.code);
-      assert.equal(await statusOf(issueForJob({ jobNo, lines: [{ logId: log.id, qty: 1 }] }, U.admin.id)), 409);
-      const r = await pickLinesGET(await request(`/api/stock/pick-lines?type=job&ref=${jobNo}`, U.admin));
-      assert.equal(r.status, 409, 'pick lines');
-      assert.ok(!(await jobsWithPendingParts()).includes(jobNo), 'dropdown');
-      assert.deepEqual(await qty(P.a.code), before, 'nothing went out');
-    });
+        const [log] = (
+          await db.execute<{ id: string }>(
+            sql`SELECT id::text AS id FROM job_part WHERE job_pk = (SELECT pk FROM job WHERE job_no = ${jobNo})`,
+          )
+        ).rows;
+        const before = await qty(P.a.code);
+        assert.equal(await statusOf(issueForJob({ jobNo, lines: [{ logId: log.id, qty: 1 }] }, U.admin.id)), 409);
+        const r = await pickLinesGET(await request(`/api/stock/pick-lines?type=job&ref=${jobNo}`, U.admin));
+        assert.equal(r.status, 409, 'pick lines');
+        assert.ok(!(await jobsWithPendingParts()).includes(jobNo), 'dropdown');
+        assert.deepEqual(await qty(P.a.code), before, 'nothing went out');
+      });
     await test('R2 stock: an approved order is offered to จ่ายออกตามใบสั่งขาย until Stock issues it; issuing again → 409 naming the WHO', async () => {
       const { GET: pickOrdersGET } = await import('@/app/api/stock/pick-orders/route');
       await setStock(P.b.code, 10);

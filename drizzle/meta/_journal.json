@@ -134,6 +134,27 @@
       "when": 1763078400000,
       "tag": "0018_drop_unused_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1763164800000,
+      "tag": "0019_job_status_checked",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1763251200000,
+      "tag": "0020_job_status_unrepairable",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1763337600000,
+      "tag": "0021_job_status_25_order",
+      "breakpoints": true
     }
   ]
 }
