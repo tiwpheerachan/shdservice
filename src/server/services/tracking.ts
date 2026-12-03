@@ -66,7 +66,7 @@ const linkExpiresAt = sql<string>`CASE WHEN ${job.trackOpenedAt} IS NOT NULL
 const linkLive = sql<boolean>`(${job.trackTokenAt} IS NOT NULL AND ${linkExpiresAt} > now())`;
 
 /**
- * 26 internal statuses → 5 customer-facing steps (group first, then the few ids that read better elsewhere).
+ * 29 internal statuses → 5 customer-facing steps (group first, then the few ids that read better elsewhere).
  * ลูกค้าไม่ตกลงซ่อม (6) is not a cancelled job: the device still goes back (group Repaired → "ซ่อมเสร็จ" step, own label).
  */
 export function stepOf(statusId: number, group: string): TrackStepKey | null {
@@ -92,6 +92,7 @@ export function statusLabel(statusId: number, step: TrackStepKey | null, lastQuo
   if (!step) return 'ยกเลิกรายการ';
   // the "ซ่อมเสร็จ" step also holds outcomes that are not a repair
   if (statusId === JS.REPAIR_CANCELLED) return 'ไม่ซ่อม — รอส่งคืน/รับคืนเครื่อง';
+  if (statusId === JS.UNREPAIRABLE) return 'ไม่สามารถซ่อมได้ — เตรียมส่งคืนเครื่อง';
   if (statusId === JS.REPAIRED_NO_FAULT) return 'ตรวจแล้วไม่พบอาการเสีย — เตรียมส่งคืน';
   if (statusId === JS.SWAP_ISSUED) return 'เปลี่ยนเครื่องใหม่ — เตรียมส่งคืน';
   if (statusId === JS.REFUND_PAID) return 'คืนเงินแล้ว';

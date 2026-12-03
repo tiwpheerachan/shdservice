@@ -32,6 +32,9 @@ export const JS = {
   CLOSED_OUTSOURCE: 23,
   CLOSED_WAIT_PICKUP: 24,
   IN_PROGRESS_NO_FAULT: 25,
+  CHECKED_FAULT: 26,
+  CHECKED_NO_FAULT: 27,
+  UNREPAIRABLE: 28,
 } as const;
 
 /** job_status.job_status_group values */

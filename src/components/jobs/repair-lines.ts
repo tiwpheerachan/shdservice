@@ -4,8 +4,12 @@ import { partCharge, partsNotIssuedMsg, partsWaitingMsg } from '@/lib/validation
 
 /** ซ่อมเสร็จ / ซ่อมเสร็จ (ชำระเงินแล้ว) — refused while a part requested from stock is not issued (setStatus) */
 const REPAIRED = ['ซ่อมเสร็จ', 'ซ่อมเสร็จ (ชำระเงินแล้ว)'];
-/** ลูกค้าไม่ซ่อม / ไม่พบอาการเสีย — refused the same way, the part line has to be cancelled first (setStatus) */
-const NO_REPAIR = ['ยกเลิกซ่อม (ลูกค้าไม่ตกลงซ่อม)', 'ซ่อมเสร็จ (ไม่พบอาการเสีย ขอส่งคืน)'];
+/** ลูกค้าไม่ซ่อม / ไม่พบอาการเสีย / ซ่อมไม่ได้ — refused the same way, the part line has to be cancelled first (setStatus) */
+const NO_REPAIR = [
+  'ยกเลิกซ่อม (ลูกค้าไม่ตกลงซ่อม)',
+  'ไม่สามารถซ่อมได้ (แก้ไขไม่ได้ส่งกลับ)',
+  'ซ่อมเสร็จ (ไม่พบอาการเสีย ขอส่งคืน)',
+];
 /** a line not ticked เบิก: priced in the quotation only, stock is not asked for it */
 const QUOTE_ONLY = 'เสนอ (ยังไม่เบิก)';
 

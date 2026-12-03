@@ -820,7 +820,7 @@ export async function partsTotalOf(tx: Tx, jobNo: string): Promise<number> {
 }
 
 /** job_status ids of a closed or cancelled job: ยกเลิกข้อมูล · ยกเลิกซ่อม · ปิดงาน (7 / 8 / 20 / 21 / 23 / 24) ·
- *  ซ่อมเสร็จ (ไม่พบอาการเสีย ขอส่งคืน) — no fault found → no parts go out */
+ *  ซ่อมเสร็จ (ไม่พบอาการเสีย ขอส่งคืน) · ไม่สามารถซ่อมได้ — not repaired → no parts go out */
 export const JOB_CLOSED_STATUSES: number[] = [
   JS.CANCELLED,
   JS.REPAIR_CANCELLED,
@@ -829,6 +829,7 @@ export const JOB_CLOSED_STATUSES: number[] = [
   JS.COMPLETE,
   JS.CLOSED_REFUND,
   JS.REPAIRED_NO_FAULT,
+  JS.UNREPAIRABLE,
   JS.CLOSED_OUTSOURCE,
   JS.CLOSED_WAIT_PICKUP,
 ];
@@ -846,7 +847,7 @@ export async function assertJobOpenForIssue(jobNo: string, x: Tx | typeof db = d
   if (j?.id != null && JOB_CLOSED_STATUSES.includes(j.id))
     throw new HttpError(
       409,
-      `งาน ${jobNo} อยู่ในสถานะ "${clean(j.name) || j.id}" (ปิดงาน ยกเลิก หรือไม่พบอาการเสีย) — ตัดจ่ายอะไหล่ให้งานนี้ไม่ได้`,
+      `งาน ${jobNo} อยู่ในสถานะ "${clean(j.name) || j.id}" (ปิดงาน ยกเลิก ไม่พบอาการเสีย หรือซ่อมไม่ได้) — ตัดจ่ายอะไหล่ให้งานนี้ไม่ได้`,
     );
   return j?.pk;
 }
