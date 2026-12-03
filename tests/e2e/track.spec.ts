@@ -1,17 +1,7 @@
 import { TRACK_MSG } from '@/lib/track-public';
 import { expect, test } from './support/fixtures';
 
-/** Turnstile stand-in: the gate passes at once, nothing goes to Cloudflare from a test */
-const TURNSTILE_STUB = `window.turnstile = {
-  render: (el, o) => { setTimeout(() => o.callback('e2e-turnstile')); return 'e2e'; },
-  reset() {}, remove() {}, execute() {},
-};`;
-
 test('/track link: a dropped connection or a proxy error page is told in Thai, with ลองอีกครั้ง', async ({ page }) => {
-  await page.route('https://challenges.cloudflare.com/**', (r) =>
-    r.fulfill({ contentType: 'text/javascript', body: TURNSTILE_STUB }),
-  );
-
   // offline: the browser's own "Failed to fetch" must never reach the customer
   await page.route('**/api/track/session', (r) => r.abort('internetdisconnected'));
   await page.goto('/track/e2e-no-such-link');
