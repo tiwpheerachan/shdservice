@@ -433,7 +433,9 @@ async function setStatus(
   }
   const extra: Partial<typeof job.$inferInsert> = {};
   let stamped: AuditChanges | null = null;
-  if (group === REPAIRED_GROUP) {
+  // ตรวจสอบแล้ว (26/27) is Pending but ends the technician's part: stamped so the repair report lists it
+  const stampsRepaired = group === REPAIRED_GROUP || statusId === JS.CHECKED_FAULT || statusId === JS.CHECKED_NO_FAULT;
+  if (stampsRepaired) {
     extra.jobRepairedDate = nowThai();
     extra.repairedByAppUserPk = byUserId;
   }
@@ -457,7 +459,7 @@ async function setStatus(
   // reopened: no longer closed — a close date left behind would count it as closed (dashboard, export)
   const reopened = fromGroup === FINISHED_GROUP && group !== FINISHED_GROUP;
   const [was] =
-    reopened || group === REPAIRED_GROUP
+    reopened || stampsRepaired
       ? await tx
           .select({
             rd: job.jobRepairedDate,
@@ -481,7 +483,7 @@ async function setStatus(
       jobClosedDate: [was.d, null],
       jobClosedBy: await userPair(tx, was.by, null),
     });
-  if (was && group === REPAIRED_GROUP)
+  if (was && stampsRepaired)
     Object.assign(entry.changes!, {
       jobRepairedDate: [was.rd, extra.jobRepairedDate],
       jobRepairedBy: await userPair(tx, was.rby, byUserId),

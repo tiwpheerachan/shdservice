@@ -155,6 +155,13 @@
       "when": 1763337600000,
       "tag": "0021_job_status_25_order",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1763424000000,
+      "tag": "0022_backfill_checked_repaired_date",
+      "breakpoints": true
     }
   ]
 }

@@ -68,8 +68,9 @@ async function jobBase(tx: Tx, f: JobFilters, q = '', raw: Raw = {}) {
     .select({
       total: count(),
       fresh: sql<string>`count(*) filter (where ${job.jobStatusId} = ${JS.NEW})`,
-      // ลูกค้าไม่ซ่อม (JS.REPAIR_CANCELLED) is not a successful repair — kpiGroup counts it as Cancel
-      done: sql<string>`count(*) filter (where ${kpiGroup} in ('Repaired','Finished'))`,
+      // ลูกค้าไม่ซ่อม (JS.REPAIR_CANCELLED) is not a successful repair — kpiGroup counts it as Cancel;
+      // ตรวจสอบแล้ว (26/27) is Pending but counts as done here
+      done: sql<string>`count(*) filter (where ${kpiGroup} in ('Repaired','Finished') or ${job.jobStatusId} in (${sql.raw(`${JS.CHECKED_FAULT},${JS.CHECKED_NO_FAULT}`)}))`,
       amount: sql<string>`coalesce(sum(${job.jobTotalCost}),0)`,
       // net, as the table's ยอดรับชำระ column adds up: a refund (คืนมัดจำ, a negative payment) counts too
       paid: sql<string>`coalesce(sum(${job.jobPaymentAmount}),0)`,
